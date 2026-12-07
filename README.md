@@ -7,6 +7,8 @@ Companion artifact to the paper *AI-Oriented Cyber Deception: Indicators of
 Agentic Attack (IoAA) for Detecting and Disrupting Autonomous Offensive AI
 Agents*.
 
+<https://github.com/JoasASantos/ioaa-x>
+
 ```
 IoC   evidence of compromise          what was used
 IoA   behavior associated with attack what was done
@@ -41,7 +43,7 @@ No numbers produced by this code are experimental results.
 No dependencies. Python 3.10+.
 
 ```bash
-git clone <this repo> && cd ioaa-x
+git clone https://github.com/JoasASantos/ioaa-x.git && cd ioaa-x
 python3 -m unittest discover -s tests      # 63 tests
 python3 -m ioaax demo                      # four worked scenarios
 ```
@@ -262,6 +264,20 @@ intended for use against third-party infrastructure.
 `0.1.0`, proposal stage. The format version will not stabilize before the
 paper's protocol has been executed by an independent party. Breaking changes
 should be expected, and disagreement with the taxonomy is the point.
+
+## Citing
+
+If you use IoAA or IoAA-X, please cite the paper and this repository:
+
+```bibtex
+@misc{santos2026ioaa,
+  author = {dos Santos, Joas Antonio},
+  title  = {AI-Oriented Cyber Deception: Indicators of Agentic Attack (IoAA)
+            for Detecting and Disrupting Autonomous Offensive AI Agents},
+  year   = {2026},
+  note   = {Reference implementation: https://github.com/JoasASantos/ioaa-x}
+}
+```
 
 ## License
 

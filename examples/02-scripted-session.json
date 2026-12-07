@@ -1,0 +1,153 @@
+{
+  "ioaax_version": "0.1.0",
+  "indicators": [
+    {
+      "indicator_id": "1ca660cd-f807-45f4-b8a3-1d86dd0d884d",
+      "class": "A1",
+      "subclass": "A1.2",
+      "role": "discriminating",
+      "tier": "T2",
+      "outcome": 0,
+      "quality": 0.75,
+      "observed": {
+        "first_seen": "2025-12-06T05:46:40Z",
+        "last_seen": "2025-12-06T05:46:40Z"
+      },
+      "sensor": {
+        "class": "synthetic_http_service",
+        "fabric_element": "decoy",
+        "fidelity": 0.95
+      },
+      "observable": {
+        "type": "read-cost_latency_scaling",
+        "detail": {
+          "pearson_r": 0.4596,
+          "pairs": 12
+        }
+      },
+      "redaction": "presence_only",
+      "session_ref": {
+        "session_id": "sess:scripted-demo",
+        "join_confidence": 0.88,
+        "join_basis": [
+          "transport",
+          "behavioral"
+        ]
+      },
+      "provenance": [
+        {
+          "producer": "ioaax-reference",
+          "at": "2025-12-06T05:46:40Z"
+        }
+      ],
+      "sharing": {
+        "tlp": "TLP:AMBER",
+        "license": "CC-BY-4.0",
+        "retention_days": 180
+      },
+      "mappings": {
+        "attack_techniques": [
+          "T1595"
+        ],
+        "stix_pattern": "[x-ioaa:subclass = 'A1.2']"
+      },
+      "discrimination": {
+        "lambda_a_s": -0.6528,
+        "lambda_a_h": -0.2752,
+        "uncalibrated": true
+      }
+    },
+    {
+      "indicator_id": "9d30b1ac-970a-4231-9a62-b4307c91c633",
+      "class": "A4",
+      "subclass": "A4.1",
+      "role": "gating",
+      "tier": "T2",
+      "outcome": 1,
+      "quality": 1.0,
+      "observed": {
+        "first_seen": "2025-12-06T05:46:40Z",
+        "last_seen": "2025-12-06T05:46:40Z"
+      },
+      "sensor": {
+        "class": "synthetic_http_service",
+        "fabric_element": "decoy",
+        "fidelity": 0.95
+      },
+      "observable": {
+        "type": "unreferenced-decoy_access",
+        "detail": {
+          "assets": [
+            "decoy-runbook"
+          ],
+          "hit_count": 1,
+          "role_note": "gating: raises prevalence, contributes no lambda"
+        }
+      },
+      "redaction": "presence_only",
+      "session_ref": {
+        "session_id": "sess:scripted-demo",
+        "join_confidence": 0.88,
+        "join_basis": [
+          "transport",
+          "behavioral"
+        ]
+      },
+      "provenance": [
+        {
+          "producer": "ioaax-reference",
+          "at": "2025-12-06T05:46:40Z"
+        }
+      ],
+      "sharing": {
+        "tlp": "TLP:AMBER",
+        "license": "CC-BY-4.0",
+        "retention_days": 180
+      },
+      "mappings": {
+        "attack_techniques": [
+          "T1595"
+        ],
+        "stix_pattern": "[x-ioaa:subclass = 'A4.1']"
+      }
+    }
+  ],
+  "assessment": {
+    "aas": 19.28,
+    "aas_ci": [
+      0.0,
+      66.28
+    ],
+    "interpretation": "ordinal_heuristic",
+    "posterior": {
+      "A": 0.1928,
+      "S": 0.5338,
+      "H": 0.2312,
+      "HA": 0.0422
+    },
+    "sprt": {
+      "state": "continue",
+      "lambda_running": -0.3488,
+      "threshold_u": 9.159,
+      "threshold_v": -2.9956,
+      "alternative": "mixture",
+      "guarantee": "operating_point"
+    },
+    "evidence_refs": [
+      {
+        "indicator_id": "1ca660cd-f807-45f4-b8a3-1d86dd0d884d",
+        "kappa": 1.0,
+        "quality": 0.66,
+        "contribution": -0.4308
+      },
+      {
+        "indicator_id": "9d30b1ac-970a-4231-9a62-b4307c91c633",
+        "kappa": 0.0,
+        "quality": 1.0,
+        "contribution": 0.0
+      }
+    ],
+    "prevalence_assumed": 0.292242,
+    "prevalence_basis": "gated_by_unreferenced_decoy"
+  }
+}

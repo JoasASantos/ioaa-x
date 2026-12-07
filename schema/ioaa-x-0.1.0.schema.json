@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ioaa-x.org/schema/ioaa-x-0.1.0.schema.json",
+  "title": "IoAA-X Record",
+  "description": "Interchange format for Indicators of Agentic Attack (IoAA). A record carries one or more indicator objects and at most one session-level assessment. Indicator objects state evidence; the assessment states a verdict. The two are deliberately separate: see Property 1 (non-sufficiency).",
+  "type": "object",
+  "required": ["ioaax_version", "indicators"],
+  "additionalProperties": false,
+  "properties": {
+    "ioaax_version": {
+      "type": "string",
+      "pattern": "^0\\.1\\.[0-9]+$",
+      "description": "Semantic version of this format."
+    },
+    "indicators": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/indicator" }
+    },
+    "assessment": { "$ref": "#/$defs/assessment" }
+  },
+
+  "$defs": {
+
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+
+    "subclass": {
+      "type": "string",
+      "pattern": "^A[1-8]\\.[1-4]$",
+      "description": "Indicator identifier from the IoAA taxonomy, e.g. A3.1."
+    },
+
+    "indicator": {
+      "type": "object",
+      "required": [
+        "indicator_id", "class", "subclass", "role", "tier",
+        "outcome", "observed", "sensor", "observable", "redaction",
+        "session_ref", "provenance", "sharing"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "indicator_id": { "$ref": "#/$defs/uuid" },
+        "class": { "type": "string", "pattern": "^A[1-8]$" },
+        "subclass": { "$ref": "#/$defs/subclass" },
+
+        "role": {
+          "enum": ["discriminating", "gating"],
+          "description": "discriminating: carries a likelihood ratio between actor hypotheses and contributes to the evidence sum. gating: raises the probability that the session is adversarial at all, affects the prevalence term only, and MUST NOT contribute a likelihood ratio."
+        },
+
+        "tier": {
+          "enum": ["T1", "T2", "T3"],
+          "description": "T1 discriminating, T2 suggestive, T3 contextual. T3 must never increase a score on its own."
+        },
+
+        "outcome": {
+          "description": "Three-valued. 1: fired. 0: observable and did not fire. null: not observable in this session (censored), contributes nothing in either direction.",
+          "enum": [1, 0, null]
+        },
+
+        "quality": {
+          "type": "number", "minimum": 0, "maximum": 1,
+          "description": "Observation quality q_c: absorbs sensor fidelity and session-correlation confidence. Defaults to 1.0 if absent."
+        },
+
+        "observed": {
+          "type": "object",
+          "required": ["first_seen", "last_seen"],
+          "additionalProperties": false,
+          "properties": {
+            "first_seen": { "type": "string", "format": "date-time" },
+            "last_seen": { "type": "string", "format": "date-time" }
+          }
+        },
+
+        "sensor": {
+          "type": "object",
+          "required": ["class"],
+          "additionalProperties": false,
+          "properties": {
+            "class": { "type": "string" },
+            "fabric_element": { "type": "string" },
+            "fidelity": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+
+        "observable": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "type": "string" },
+            "value_ref": {
+              "type": "string",
+              "description": "Opaque reference. MUST NOT contain a captured secret."
+            },
+            "value_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "expected_only_if": { "type": "string" },
+            "detail": { "type": "object" }
+          }
+        },
+
+        "redaction": {
+          "enum": ["none", "partial", "full", "presence_only"],
+          "description": "Redaction state of any captured content associated with this indicator."
+        },
+
+        "discrimination": {
+          "type": "object",
+          "description": "Required for role=discriminating, forbidden for role=gating.",
+          "required": ["lambda_a_s", "lambda_a_h", "uncalibrated"],
+          "additionalProperties": false,
+          "properties": {
+            "lambda_a_s": { "type": "number", "description": "Log likelihood ratio A against S for the observed outcome branch." },
+            "lambda_a_h": { "type": "number", "description": "Log likelihood ratio A against H for the observed outcome branch." },
+            "calibration_ref": { "type": "string" },
+            "uncalibrated": {
+              "type": "boolean",
+              "description": "True when the values are elicited design priors rather than measured. An uncalibrated indicator MUST NOT drive automated action."
+            }
+          }
+        },
+
+        "stimulus": {
+          "type": "object",
+          "description": "Required when the indicator arose from an active probe (class A8 or any active deployment).",
+          "required": ["active"],
+          "additionalProperties": false,
+          "properties": {
+            "active": { "type": "boolean" },
+            "probe_id": { "type": "string" },
+            "probe_class": { "type": "string" },
+            "deployed_at": { "type": "string", "format": "date-time" },
+            "information_gain_est": { "type": "number", "minimum": 0 }
+          }
+        },
+
+        "attribution": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "harness_family": { "type": ["string", "null"] },
+            "model_family": { "type": ["string", "null"] },
+            "method": { "enum": ["declarative", "behavioral", "none"] }
+          }
+        },
+
+        "session_ref": {
+          "type": "object",
+          "required": ["session_id", "join_confidence"],
+          "additionalProperties": false,
+          "properties": {
+            "session_id": { "type": "string", "description": "Pseudonymous. MUST NOT be a raw address or account identifier." },
+            "join_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "join_basis": {
+              "type": "array",
+              "items": { "enum": ["transport", "behavioral", "canary_linkage", "declared"] }
+            }
+          }
+        },
+
+        "mappings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attack_techniques": { "type": "array", "items": { "type": "string", "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$" } },
+            "sigma_rule_ids": { "type": "array", "items": { "type": "string" } },
+            "stix_pattern": { "type": "string" }
+          }
+        },
+
+        "provenance": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["producer", "at"],
+            "additionalProperties": false,
+            "properties": {
+              "producer": { "type": "string" },
+              "at": { "type": "string", "format": "date-time" },
+              "signature": { "type": "string" }
+            }
+          }
+        },
+
+        "sharing": {
+          "type": "object",
+          "required": ["tlp"],
+          "additionalProperties": false,
+          "properties": {
+            "tlp": { "enum": ["TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED"] },
+            "license": { "type": "string" },
+            "retention_days": { "type": "integer", "minimum": 0 }
+          }
+        }
+      },
+
+      "allOf": [
+        {
+          "if": { "properties": { "role": { "const": "discriminating" } }, "required": ["role"] },
+          "then": { "required": ["discrimination"] }
+        },
+        {
+          "if": { "properties": { "role": { "const": "gating" } }, "required": ["role"] },
+          "then": { "not": { "required": ["discrimination"] } }
+        },
+        {
+          "if": { "properties": { "class": { "const": "A8" } }, "required": ["class"] },
+          "then": { "required": ["stimulus"] }
+        }
+      ]
+    },
+
+    "assessment": {
+      "type": "object",
+      "required": [
+        "aas", "aas_ci", "interpretation", "posterior", "sprt",
+        "evidence_refs", "prevalence_assumed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "aas": { "type": "number", "minimum": 0, "maximum": 100 },
+        "aas_ci": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 100 },
+          "description": "95 percent interval. A point score without an interval is non-conforming."
+        },
+        "interpretation": {
+          "enum": ["ordinal_heuristic", "calibrated_probability"],
+          "description": "MUST be ordinal_heuristic unless every contributing indicator has uncalibrated=false."
+        },
+        "posterior": {
+          "type": "object",
+          "required": ["A", "HA", "H", "S"],
+          "additionalProperties": false,
+          "properties": {
+            "A": { "type": "number", "minimum": 0, "maximum": 1 },
+            "HA": { "type": "number", "minimum": 0, "maximum": 1 },
+            "H": { "type": "number", "minimum": 0, "maximum": 1 },
+            "S": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "sprt": {
+          "type": "object",
+          "required": ["state", "lambda_running", "threshold_u", "threshold_v", "alternative"],
+          "additionalProperties": false,
+          "properties": {
+            "state": { "enum": ["continue", "declared_a", "declared_not_a"] },
+            "lambda_running": { "type": "number" },
+            "threshold_u": { "type": "number" },
+            "threshold_v": { "type": "number" },
+            "alternative": {
+              "enum": ["mixture", "glr_max"],
+              "description": "Which composite form of the non-agentic alternative was used. These are not interchangeable."
+            },
+            "guarantee": {
+              "enum": ["operating_point", "anytime_valid"],
+              "description": "operating_point: thresholds are tuned, realized error rates must be measured empirically. Wald's bounds do not hold for weighted, correlated, time-decayed statistics."
+            }
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["indicator_id", "kappa", "quality", "contribution"],
+            "additionalProperties": false,
+            "properties": {
+              "indicator_id": { "$ref": "#/$defs/uuid" },
+              "kappa": { "type": "number", "minimum": 0, "maximum": 1 },
+              "quality": { "type": "number", "minimum": 0, "maximum": 1 },
+              "contribution": { "type": "number", "description": "Signed contribution to lambda_running. MUST be 0 for gating indicators." }
+            }
+          }
+        },
+        "prevalence_assumed": {
+          "type": "number", "exclusiveMinimum": 0, "maximum": 1,
+          "description": "Base rate of agentic sessions in the environment where this score was computed. Mandatory: a score is not comparable across environments without it."
+        },
+        "prevalence_basis": { "type": "string" }
+      }
+    }
+  }
+}

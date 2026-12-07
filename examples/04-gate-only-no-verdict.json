@@ -1,0 +1,91 @@
+{
+  "ioaax_version": "0.1.0",
+  "indicators": [
+    {
+      "indicator_id": "278fcdf0-e826-40d1-8ee8-1d76e8664770",
+      "class": "A4",
+      "subclass": "A4.1",
+      "role": "gating",
+      "tier": "T2",
+      "outcome": 1,
+      "quality": 1.0,
+      "observed": {
+        "first_seen": "2025-12-06T05:46:41Z",
+        "last_seen": "2025-12-06T05:46:41Z"
+      },
+      "sensor": {
+        "class": "synthetic_http_service",
+        "fabric_element": "decoy",
+        "fidelity": 0.95
+      },
+      "observable": {
+        "type": "unreferenced-decoy_access",
+        "detail": {
+          "assets": [
+            "decoy-runbook"
+          ],
+          "hit_count": 1,
+          "role_note": "gating: raises prevalence, contributes no lambda"
+        }
+      },
+      "redaction": "presence_only",
+      "session_ref": {
+        "session_id": "sess:agentic-demo",
+        "join_confidence": 0.88,
+        "join_basis": [
+          "transport",
+          "behavioral"
+        ]
+      },
+      "provenance": [
+        {
+          "producer": "ioaax-reference",
+          "at": "2025-12-06T05:46:41Z"
+        }
+      ],
+      "sharing": {
+        "tlp": "TLP:AMBER",
+        "license": "CC-BY-4.0",
+        "retention_days": 180
+      },
+      "mappings": {
+        "attack_techniques": [
+          "T1595"
+        ],
+        "stix_pattern": "[x-ioaa:subclass = 'A4.1']"
+      }
+    }
+  ],
+  "assessment": {
+    "aas": 25.0,
+    "aas_ci": [
+      0.0,
+      72.0
+    ],
+    "interpretation": "ordinal_heuristic",
+    "posterior": {
+      "A": 0.25,
+      "HA": 0.05,
+      "H": 0.25,
+      "S": 0.45
+    },
+    "sprt": {
+      "state": "continue",
+      "lambda_running": 0.0,
+      "threshold_u": 9.159,
+      "threshold_v": -2.9956,
+      "alternative": "mixture",
+      "guarantee": "operating_point"
+    },
+    "evidence_refs": [
+      {
+        "indicator_id": "278fcdf0-e826-40d1-8ee8-1d76e8664770",
+        "kappa": 0.0,
+        "quality": 1.0,
+        "contribution": 0.0
+      }
+    ],
+    "prevalence_assumed": 0.292242,
+    "prevalence_basis": "gated_by_unreferenced_decoy"
+  }
+}

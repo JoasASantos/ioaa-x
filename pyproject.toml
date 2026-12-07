@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ioaax"
+version = "0.1.0"
+description = "Reference implementation of Indicators of Agentic Attack (IoAA) and the IoAA-X interchange format"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Joas Antonio dos Santos" }]
+keywords = ["security", "cyber-deception", "honeypot", "threat-intelligence",
+            "agentic-ai", "detection", "ioaa"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.optional-dependencies]
+schema = ["jsonschema>=4.0"]
+
+[project.scripts]
+ioaax = "ioaax.cli:main"
+
+[tool.setuptools]
+packages = ["ioaax", "ioaax.indicators"]
+
+[tool.setuptools.package-data]
+ioaax = ["../schema/*.json"]

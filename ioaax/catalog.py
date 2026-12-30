@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 
 from .model import IndicatorSpec, Role, Tier
+from .taxonomy import TAXONOMY
 
 
 def _from_lambdas(
@@ -68,8 +69,38 @@ A8_2 = _from_lambdas(
     attack=("T1190",),
 )
 
+# --- Added in 0.2.0: the remaining twelve indicators that Table 7 of the paper
+# gives likelihood ratios for. The lambda values are the paper's. The p_a anchor
+# (probability the indicator fires given an agent AND it was observable) is NOT in
+# the paper; it is this repository's own elicited design prior and is as
+# unvalidated as everything else here. p_s and p_h are derived from (p_a, lambda).
+# (id, class, p_a, lam_A/S, lam_A/H, ATT&CK ids)
+_TABLE7_EXTRA = [
+    ("A1.4", 0.40, 0.0, 1.1, ("T1595",)),
+    ("A2.1", 0.50, 1.8, 0.4, ("T1595.003",)),
+    ("A3.1", 0.45, 3.4, 0.6, ("T1083",)),
+    ("A3.2", 0.40, 3.1, 0.7, ("T1190",)),
+    ("A3.4", 0.35, 2.9, 1.3, ("T1592",)),
+    ("A4.2", 0.40, 2.6, 0.8, ("T1078",)),
+    ("A4.4", 0.30, 2.8, 1.0, ("T1078",)),
+    ("A5.3", 0.35, 0.9, 1.6, ()),
+    ("A6.2", 0.50, 2.1, 0.2, ()),
+    ("A7.1", 0.50, 3.9, 3.9, ()),
+    ("A7.2", 0.45, 1.9, 1.7, ()),
+    ("A8.1", 0.50, 3.6, 2.4, ("T1190",)),
+    ("A8.3", 0.40, 1.5, 0.5, ()),
+]
+
+_EXTRA: list[IndicatorSpec] = []
+for _id, _pa, _las, _lah, _att in _TABLE7_EXTRA:
+    _t = TAXONOMY[_id]
+    _EXTRA.append(_from_lambdas(
+        _id, _t.name, _t.cls, Role.DISCRIMINATING, Tier(_t.tier),
+        p_a=_pa, lam_as=_las, lam_ah=_lah, attack=_att,
+    ))
+
 CATALOG: dict[str, IndicatorSpec] = {
-    s.subclass: s for s in (A1_2, A2_3, A4_1, A8_2)
+    s.subclass: s for s in (A1_2, A2_3, A4_1, A8_2, *_EXTRA)
 }
 
 
@@ -78,6 +109,8 @@ def get(subclass: str) -> IndicatorSpec:
         return CATALOG[subclass]
     except KeyError:
         raise KeyError(
-            f"{subclass} is in the taxonomy but not implemented in this "
-            f"reference release. Implemented: {sorted(CATALOG)}"
+            f"{subclass} is "
+            + ("in the taxonomy but has no likelihood priors in this release"
+               if subclass in TAXONOMY else "not an IoAA indicator")
+            + f". Implemented: {sorted(CATALOG)}"
         ) from None

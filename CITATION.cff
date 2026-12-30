@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use IoAA or IoAA-X, please cite the paper (preferred) and this repository."
+title: "IoAA-X: Reference Implementation of Indicators of Agentic Attack"
+type: software
+authors:
+  - family-names: "dos Santos"
+    given-names: "Joas Antonio"
+repository-code: "https://github.com/JoasASantos/ioaa-x"
+license: MIT
+version: 0.2.0
+date-released: "2026-12-30"
+preferred-citation:
+  type: article
+  title: "AI-Oriented Cyber Deception: Indicators of Agentic Attack (IoAA) for Detecting and Disrupting Autonomous Offensive AI Agents"
+  authors:
+    - family-names: "dos Santos"
+      given-names: "Joas Antonio"
+  year: 2026
+  month: 12
+  doi: "10.20944/preprints202612.2561.v1"
+  url: "https://doi.org/10.20944/preprints202612.2561.v1"
+  publisher:
+    name: "Preprints.org"
+  notes: "Not peer-reviewed version. Posted 24 December 2026. CC BY 4.0."

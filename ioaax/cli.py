@@ -74,6 +74,9 @@ def main(argv=None) -> int:
     p.add_argument("-f", "--fpr", type=float, required=True)
     p.set_defaults(func=cmd_ppv)
 
+    from .cli_ext import register
+    register(sub)
+
     args = ap.parse_args(argv)
     return args.func(args)
 

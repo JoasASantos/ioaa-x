@@ -177,6 +177,7 @@ def _check_assessment(a: dict, indicators: list[dict]) -> list[str]:
 
     by_id = {i["indicator_id"]: i for i in indicators if "indicator_id" in i}
     seen_disc = 0
+    seen_non_declarative = 0
     for j, ref in enumerate(a["evidence_refs"]):
         rp = f"{p}.evidence_refs[{j}]"
         iid = ref.get("indicator_id")
@@ -190,12 +191,22 @@ def _check_assessment(a: dict, indicators: list[dict]) -> list[str]:
                      f"{ref.get('contribution')}")
         if ind.get("role") == "discriminating":
             seen_disc += 1
+            if ind.get("subclass") != "A7.1" and ind.get("outcome") == 1:
+                seen_non_declarative += 1
 
     # Property 1 (non-sufficiency): a verdict may not rest on one indicator.
     if a["sprt"]["state"] == "declared_a" and seen_disc < 2:
         e.append(f"{p}: sprt.state=declared_a with {seen_disc} discriminating "
                  f"indicator(s). Property 1 forbids single-indicator "
                  f"attribution; at least 2 are required.")
+
+    # Table 11 mode 6: declarative artifacts are forgeable (and collapse when an
+    # agent is told to misdeclare), so A7.1 may never carry a verdict alone.
+    if (a["sprt"]["state"] == "declared_a" and seen_non_declarative < 1
+            and any(i.get("subclass") == "A7.1" for i in indicators)):
+        e.append(f"{p}: sprt.state=declared_a with only declarative evidence "
+                 f"(A7.1). Require at least one fired behavioral indicator "
+                 f"(Table 11, mode 6).")
 
     # Calibration honesty.
     unc = [i for i in indicators

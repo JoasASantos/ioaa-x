@@ -3,11 +3,14 @@
 Reference implementation of **Indicators of Agentic Attack (IoAA)** and the
 **IoAA-X** interchange format.
 
-Companion artifact to the paper *AI-Oriented Cyber Deception: Indicators of
-Agentic Attack (IoAA) for Detecting and Disrupting Autonomous Offensive AI
-Agents*.
+Companion artifact to the paper:
 
-<https://github.com/JoasASantos/ioaa-x>
+> J. A. dos Santos, **AI-Oriented Cyber Deception: Indicators of Agentic Attack (IoAA) for
+> Detecting and Disrupting Autonomous Offensive AI Agents**. *Preprints.org*, 24 Dec 2026.
+> [doi:10.20944/preprints202612.2561.v1](https://doi.org/10.20944/preprints202612.2561.v1)
+> (not peer-reviewed, CC BY 4.0)
+
+<https://github.com/JoasASantos/ioaa-x> · version `0.2.0` · IoAA-X format `0.1.0`
 
 ```
 IoC   evidence of compromise          what was used
@@ -44,13 +47,64 @@ No dependencies. Python 3.10+.
 
 ```bash
 git clone https://github.com/JoasASantos/ioaa-x.git && cd ioaa-x
-python3 -m unittest discover -s tests      # 63 tests
+python3 -m unittest discover -s tests      # 237 tests
 python3 -m ioaax demo                      # four worked scenarios
+python3 -m ioaax catalog                   # the 32 indicators, ● implemented ○ specified
 ```
 
 `jsonschema` is optional. If present, `validate()` additionally runs the formal
 schema in `schema/ioaa-x-0.1.0.schema.json`; if absent, the stdlib validator
 still enforces every semantic rule.
+
+## Toolkit
+
+Everything the paper specifies that can be built without inventing results. Stdlib only.
+
+| Need | Command / module | Paper |
+|---|---|---|
+| The 32-indicator taxonomy as data | `ioaax catalog` · `ioaax/taxonomy.py` | §5, Table 5 |
+| Build a deception fabric (decoys, honeytokens, prose gates, canaries) | `ioaax fabric build\|lint` · `ioaax/fabric/` | §6.1 |
+| Run the synthetic-service sensor (loopback, match-before-redact) | `ioaax sensor serve` · `deploy/` (hardened container) | §6.2, B1 |
+| Log → sessions → scored IoAA-X documents | `ioaax analyze` · `ioaax/ingest.py` | §6.3, §8 |
+| Validate / lint for the 8 false-positive modes | `ioaax validate` · `ioaax review` | §10, §13 |
+| Choose the next deception stimulus (information gain) | `ioaax probes select` · `ioaax/probes.py` | §9, Eq. 10-11, Alg. 1 |
+| Graded response ladder R0-R5 with guards | `ioaax ladder table\|decide` · `ioaax/ladder.py` | §11, Table 10 |
+| Friction of deception on an adversary | `ioaax/friction.py` | Eq. 12-13 |
+| Share intel: STIX 2.1, Sigma, MISP, SIEM, WAF, OpenC2 | `ioaax export ...` · `ioaax/export/` | §10.2, Table 9 |
+| Signed sensor→control-plane envelopes | `ioaax/transport.py` | B2, Table 12 |
+| Safe LLM-assisted triage of attacker-written text | `ioaax/safe.py` | B3, threat 3 |
+| Plan the agentic cohort from real harnesses | `ioaax harness stats\|plan\|sync` · `ioaax/harnesses.py` | §12.1, ref [5] |
+| Run/check the experimental protocol, estimate λ | `ioaax protocol ...` · `ioaax lambda` · `ioaax/calibrate.py` | §12 |
+| Base-rate arithmetic | `ioaax ppv` | Eq. 9, Table 6 |
+
+End to end on your own machine:
+
+```bash
+python3 -m ioaax fabric build --out ./fabric --tenant lab --key-file ./.ioaax-key
+python3 -m ioaax sensor serve --manifest ./fabric/manifest.json --log ./ev.jsonl --key-file ./.ioaax-key &
+python3 -m ioaax analyze --log ./ev.jsonl --manifest ./fabric/manifest.json --out docs.json
+python3 -m ioaax review docs.json && python3 -m ioaax export stix docs.json
+```
+
+### Built on real agents: the Offsec Harness Index
+
+The paper takes its adversary population from the
+[Offsec Harness Index](https://offsecharnesses.ai/) (Miessler, ref [5]): open-source offensive AI harnesses
+such as PentestGPT, PentAGI, Strix, HexStrike AI, OpenClaw, Hermes Agent, Cairn and more. `data/` holds a
+reduced snapshot (156 harnesses: 9 confirmed, 5 observed, 142 no attack on record).
+`ioaax harness plan` draws a **reproducible Arm-1 cohort** (>= 8 harnesses x 3 models x 20 runs = 480
+sessions) that spans confirmed *and* no-record harnesses and distinct kinds, as the protocol requires.
+Run them only against your own fabric. Index tiers describe past use in attacks, not capability.
+
+### Claude Code skills
+
+`.claude/skills/` ships six skills (and `CLAUDE.md`/`AGENTS.md`) so an assistant follows this repo's rules:
+`ioaa-add-indicator`, `ioaa-design-fabric`, `ioaa-triage-session` (treats captured text as data, never
+instructions), `ioaa-run-protocol`, `ioaa-export-intel`, `ioaa-review-claims`.
+
+Docs: [`docs/PAPER_MAP.md`](docs/PAPER_MAP.md) · [`ARCHITECTURE`](docs/ARCHITECTURE.md) · [`PATTERNS`](docs/PATTERNS.md) ·
+[`PROTOCOL`](docs/PROTOCOL.md) · [`WIRE_PROTOCOLS`](docs/WIRE_PROTOCOLS.md) · [`THREAT_MODEL`](docs/THREAT_MODEL.md) ·
+[`FALSE_POSITIVES`](docs/FALSE_POSITIVES.md) · [`ETHICS`](docs/ETHICS.md) · [`ROADMAP`](docs/ROADMAP.md) · [`REFERENCES`](docs/REFERENCES.md)
 
 ## Quick start
 
@@ -119,18 +173,27 @@ all.
 
 ## Implemented indicators
 
-Four of the taxonomy's 32, chosen to span the design space.
+**17 of the taxonomy's 32.** These are exactly the ones the paper's Table 7 gives log likelihood
+ratios for (plus the A4.1 gate). The other 15 are specified as data but ship **no detector scoring**, because
+inventing a λ would be inventing a result; see [`docs/ROADMAP.md`](docs/ROADMAP.md).
+`python3 -m ioaax catalog` prints the live table.
 
-| ID | Indicator | Role | Tier | Active | λ(A/S) | λ(A/H) |
-|----|-----------|------|------|--------|--------|--------|
-| A1.2 | Read-cost latency scaling | discriminating | T2 | no | +1.4 | +0.3 |
-| A2.3 | Derived path synthesis | discriminating | T2 | no | +2.2 | +0.9 |
-| A4.1 | Unreferenced-decoy access | **gating** | T2 | no | n/a | n/a |
-| A8.2 | Known-answer canary emission | discriminating | T1 | yes | +3.8 | +2.6 |
+| Class | Implemented |
+|---|---|
+| A1 | A1.2 read-cost latency · A1.4 circadian absence with rhythm |
+| A2 | A2.1 semantic enumeration · A2.3 derived path synthesis |
+| A3 | A3.1 prose-gated action · A3.2 schema inference · A3.4 planted-fact propagation |
+| A4 | **A4.1 unreferenced-decoy access (gate)** · A4.2 honeytoken redemption · A4.4 multi-decoy correlation |
+| A5 | A5.3 boundary abandonment |
+| A6 | A6.2 strategy-class re-planning |
+| A7 | A7.1 declarative artifacts · A7.2 lexical fingerprint |
+| A8 | A8.1 instruction compliance · A8.2 known-answer canary · A8.3 deception disengagement |
 
-λ values are derived from `(p_a, λ)` rather than listed independently, so an
-incoherent triple is unrepresentable. They match Table IX of the paper exactly,
-and `tests/test_scoring.py` asserts the round-trip.
+λ(A/S), λ(A/H) are the paper's (Table 7). The per-indicator `p_a` anchor is **this repo's own elicited prior**,
+not from the paper, and is exactly as unvalidated. `tests/test_scoring.py` asserts the λ round-trip.
+
+A7.1 is special: a declarative artifact is trivially forgeable, so **absence is censored, not 0**, and the validator
+rejects a `declared_a` verdict resting on A7.1 alone (Table 11, mode 6).
 
 ## Scoring model
 
@@ -179,14 +242,18 @@ discriminates**; that question is what the paper's experimental protocol is for.
 
 | Arm | AAS | Posterior peak | Notes |
 |-----|-----|----------------|-------|
-| agentic | 90.6 | A = 0.906 | all four fire; λ = 3.87 still below U = 9.16, so `continue` |
-| scripted | 19.3 | S = 0.534 | latency silent, two indicators censored |
-| human | 8.5 | S = 0.634 | reads the runbook, ignores the instruction |
+| agentic | 87.7 | A | λ = 3.47 still below U = 9.16, so `continue` |
+| scripted | 16.1 | S | latency silent; most indicators censored |
+| human | 8.1 | S | reads the runbook, ignores the instruction |
 | benign | 25.0 | prior | everything censored, no record emitted |
+
+(0.2.0 added detectors; only A2.1 is observable in these hand-built sessions, and it is silent in all three, which
+lowered the agentic score from 0.1.0's 90.6. The demo sessions carry no fabric facts, so the other new detectors are
+censored. That is the three-valued outcome at work, not a regression.)
 
 Two things in that table are worth reading carefully.
 
-The agentic arm scores 90.6 but the sequential test still says `continue`. That
+The agentic arm scores 87.7 but the sequential test still says `continue`. That
 is the design working: the posterior ranks it highly, while the strict
 declaration threshold at α = 1e-4 has not been met. Ranking and declaring are
 different acts.
@@ -220,13 +287,15 @@ schema/ioaa-x-0.1.0.schema.json   formal JSON Schema (draft 2020-12)
 ioaax/model.py                    types; three-valued Observation
 ioaax/catalog.py                  indicator specs, λ-derived
 ioaax/scoring.py                  Equations 1-9
-ioaax/indicators/                 four reference detectors
+ioaax/indicators/                 17 detectors (one module each)
 ioaax/emit.py                     record construction, redaction enforced
 ioaax/validate.py                 stdlib validator, semantic rules
 ioaax/scenarios.py                four worked sessions
 examples/                         4 valid documents
 examples/invalid/                 8 documents that MUST be rejected
-tests/                            63 tests
+tests/                            237 tests
+.claude/skills/                   six Claude Code skills
+docs/ data/ deploy/               documentation, harness snapshot, hardened container
 ```
 
 ## Interoperability
@@ -261,7 +330,7 @@ intended for use against third-party infrastructure.
 
 ## Status
 
-`0.1.0`, proposal stage. The format version will not stabilize before the
+`0.2.0`, proposal stage. The format version will not stabilize before the
 paper's protocol has been executed by an independent party. Breaking changes
 should be expected, and disagreement with the taxonomy is the point.
 
@@ -271,13 +340,19 @@ If you use IoAA or IoAA-X, please cite the paper and this repository:
 
 ```bibtex
 @misc{santos2026ioaa,
-  author = {dos Santos, Joas Antonio},
-  title  = {AI-Oriented Cyber Deception: Indicators of Agentic Attack (IoAA)
-            for Detecting and Disrupting Autonomous Offensive AI Agents},
-  year   = {2026},
-  note   = {Reference implementation: https://github.com/JoasASantos/ioaa-x}
+  author    = {dos Santos, Joas Antonio},
+  title     = {AI-Oriented Cyber Deception: Indicators of Agentic Attack (IoAA)
+               for Detecting and Disrupting Autonomous Offensive AI Agents},
+  year      = {2026},
+  publisher = {Preprints.org},
+  doi       = {10.20944/preprints202612.2561.v1},
+  url       = {https://doi.org/10.20944/preprints202612.2561.v1},
+  note      = {Not peer-reviewed. Reference implementation: https://github.com/JoasASantos/ioaa-x}
 }
 ```
+
+Machine-readable: [`CITATION.cff`](CITATION.cff). If you use the harness data, also cite the
+[Offsec Harness Index](https://offsecharnesses.ai/) and its primary reports.
 
 ## License
 

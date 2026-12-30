@@ -1,0 +1,32 @@
+# Lab deployment of the sensor. Defender-owned assets only. Not production-ready.
+# See deploy/README.md for what each option is for.
+#
+#   export IOAAX_SENSOR_KEY=$(python3 -c 'import secrets;print(secrets.token_hex(32))')
+#   python3 -m ioaax fabric build ./fabric --key-hex $IOAAX_SENSOR_KEY --tenant lab   # when the CLI lands
+#   docker compose -f deploy/docker-compose.yml up --build
+services:
+  sensor:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    user: "10001:10001"
+    read_only: true                      # B1: read-only root filesystem
+    cap_drop: [ALL]                      # B1: all capabilities dropped
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 256m
+    environment:
+      IOAAX_SENSOR_KEY: ${IOAAX_SENSOR_KEY:?set IOAAX_SENSOR_KEY (hex, 32 bytes)}
+      SENSOR_HOST: 0.0.0.0               # inside the container only; see ports below
+      SENSOR_PORT: "8080"
+    volumes:
+      - ./../fabric:/fabric:ro           # B1: no host mounts that are writable; fabric is read-only
+    tmpfs:
+      - /var/log/ioaax:rw,noexec,nosuid,size=64m,uid=10001,mode=0700
+    ports:
+      - "127.0.0.1:8080:8080"            # bind to host loopback only
+    networks: [decoy_internal]
+
+networks:
+  decoy_internal:
+    internal: true                       # B1: deny-by-default egress; no route out
